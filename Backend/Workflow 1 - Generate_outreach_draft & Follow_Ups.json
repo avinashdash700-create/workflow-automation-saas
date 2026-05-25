@@ -1,0 +1,453 @@
+{
+  "name": "generate_outreach_draft",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-outreach",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -640,
+        -192
+      ],
+      "id": "69912966-4095-4ae5-a17d-f7582bafb620",
+      "name": "Webhook",
+      "webhookId": "b54db3d3-cb17-4bf7-a825-b199591686d2"
+    },
+    {
+      "parameters": {
+        "url": "=https://PLACEHOLDER_SUPABASE_URL/rest/v1/clients",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "=eq.{{ $json.body.client_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -432,
+        -192
+      ],
+      "id": "9abeb9dc-c536-434d-8d2d-3d8a928c9e25",
+      "name": "Fetch Client",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        352,
+        0
+      ],
+      "id": "f69582f0-47e5-4bc4-980b-ea8cb8cabb80",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Pav4kk1hfYyORU7U",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5b5201d-fbb0-413e-bbb1-d237660f4c74",
+              "name": "clean_draft",
+              "value": "={{$json.output.replace(/\\\\n/g, '\\n')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        752,
+        -192
+      ],
+      "id": "08bb8a7c-cee1-4fcb-867d-5f4b00c75bd5",
+      "name": "Clean Draft"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://PLACEHOLDER_SUPABASE_URL/rest/v1/outreach_drafts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"user_id\": \"{{$('Fetch Client').item.json.user_id}}\",\n  \"client_id\": \"{{$('Fetch Client').item.json.id}}\",\n  \"subject\": \"AI Generated Outreach\",\n  \"tone\": \"friendly\",\n  \"body\": {{ JSON.stringify($json.clean_draft) }},\n  \"sent\": false\n}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
+        -192
+      ],
+      "id": "a7bdb8a0-6024-45a4-aa48-01439568b33b",
+      "name": "Store Outreach Draft"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are generating a polite follow-up message for a client.\n\nClient Name: {{$('Fetch Client').item.json.name}}\n\nOriginal Outreach:\n{{$('Clean Draft').item.json.clean_draft}}\n\nClient Notes:\n{{$('Fetch Client').item.json.notes}}\n\nTask:\nWrite a short follow-up message if the client has not responded after 3 days.\n\nRequirements:\n- Friendly\n- Professional\n- Human sounding\n- Under 80 words\n- Include CTA\n- No spammy tone",
+        "options": {
+          "systemMessage": "You are an expert sales follow-up assistant.\n\nAlways write concise and natural follow-up messages.\n\nAvoid robotic or spammy language."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1168,
+        -192
+      ],
+      "id": "5e3df032-3f3f-459a-a839-832908099e6e",
+      "name": "Generate Follow Up"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "5da202d9-edd5-4a75-950e-28111b327ede",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Pav4kk1hfYyORU7U",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00519bd8-2062-4dae-a878-76c6a8d21cb0",
+              "name": "clean_followup",
+              "value": "={{$json.output.replace(/\\\\n/g, '\\n')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        -192
+      ],
+      "id": "44443007-9b7e-4428-b0cf-66554d04edb0",
+      "name": "Clean Follow Up"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://PLACEHOLDER_SUPABASE_URL/rest/v1/follow_ups",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "*"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer PLACEHOLDER_SUPABASE_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  \"user_id\": $('Fetch Client').item.json.user_id,\n  \"client_id\": $('Fetch Client').item.json.id,\n  \"reason\": 'Follow up with ' + $('Fetch Client').item.json.name,\n  \"due_date\": new Date(Date.now() + 3*24*60*60*1000).toISOString().split('T')[0],\n  \"done\": false\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1728,
+        -192
+      ],
+      "id": "009d9d4c-76e4-4591-a276-07d25a881f5f",
+      "name": "Store Follow Up"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an elite AI outreach strategist for solo service businesses.\n\nWrite a highly personalized outreach email.\n\nCLIENT PROFILE:\nName: {{$json.name}}\nBusiness Type: {{$json.business_type}}\nTags: {{$json.tags}}\nNotes: {{$json.notes}}\n\nRELATIONSHIP INTELLIGENCE:\nRelationship Stage: {{$json.relationship_stage}}\nDays Since Contact: {{$json.days_since_contact}}\nUrgency: {{$json.urgency_level}}\n\nOUTREACH STRATEGY:\nStrategy: {{$json.outreach_strategy}}\nTone: {{$json.outreach_tone}}\nCTA Goal: {{$json.outreach_cta}}\nStyle: {{$json.email_style}}\n\nPERSONALIZATION CONTEXT:\nLocality Context: {{$json.locality_context}}\nRelationship Context: {{$json.personalization_hook}}\nInferred Business Goal: {{$json.inferred_goal}}\n\nRULES:\n- Sound fully human\n- Never sound robotic\n- Avoid generic openings\n- Vary sentence structure\n- Reference the client's business naturally\n- Keep under 120 words\n- Include soft CTA\n- Do not over-sell\n- Match emotional tone to relationship stage\n\nOUTPUT FORMAT:\nSubject:\nBody:",
+        "options": {
+          "systemMessage": "You are an AI CRM outreach assistant for solo service providers.\n\nGenerate personalized outreach emails based on client information.\n\nRequirements:\n- Professional\n- Human sounding\n- Friendly\n- Under 120 words\n- Include a clear CTA\n- Avoid spammy tone"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        400,
+        -192
+      ],
+      "id": "95ffbe95-311a-4aa8-8496-3c27b09ee7fe",
+      "name": "AI Outreach Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const client = $input.first().json;\n\nconst tags = client.tags || [];\nconst notes = client.notes || \"\";\nconst lastContacted = client.last_contacted;\n\nconst today = new Date();\nconst lastDate = new Date(lastContacted);\n\nconst diffDays = Math.floor(\n(today - lastDate) / (1000 * 60 * 60 * 24)\n);\n\nlet relationship_stage = \"\";\nlet urgency_level = \"\";\nlet engagement_score = 100;\n\nif (diffDays > 60) {\nrelationship_stage = \"Cold\";\nurgency_level = \"High\";\nengagement_score = 25;\n}\nelse if (diffDays > 14) {\nrelationship_stage = \"Follow Up Needed\";\nurgency_level = \"Medium\";\nengagement_score = 60;\n}\nelse {\nrelationship_stage = \"Warm\";\nurgency_level = \"Low\";\nengagement_score = 90;\n}\n\nreturn [\n{\njson: {\n...client,\nrelationship_stage,\nurgency_level,\nengagement_score,\ndays_since_contact: diffDays\n}\n}\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -192
+      ],
+      "id": "b2d727f6-5ecc-4195-a48d-b033c9ad77e1",
+      "name": "Relationship Intelligence Layer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const client = $input.first().json;\n\nconst stage = client.relationship_stage;\nconst urgency = client.urgency_level;\n\nlet outreach_strategy = \"\";\nlet outreach_tone = \"\";\nlet outreach_cta = \"\";\nlet email_style = \"\";\n\nif (stage === \"Cold\") {\noutreach_strategy = \"Re-engagement\";\noutreach_tone = \"Warm and curiosity-driven\";\noutreach_cta = \"Ask for a short reconnect conversation\";\nemail_style = \"Short and engaging\";\n}\n\nelse if (stage === \"Warm\") {\noutreach_strategy = \"Relationship nurturing\";\noutreach_tone = \"Friendly and conversational\";\noutreach_cta = \"Offer support or check in casually\";\nemail_style = \"Natural and personal\";\n}\n\nelse if (stage === \"Follow Up Needed\") {\noutreach_strategy = \"Conversion follow-up\";\noutreach_tone = \"Professional and action-oriented\";\noutreach_cta = \"Encourage a response or meeting\";\nemail_style = \"Clear and persuasive\";\n}\n\nreturn [\n{\njson: {\n...client,\noutreach_strategy,\noutreach_tone,\noutreach_cta,\nemail_style\n}\n}\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -192
+      ],
+      "id": "95e364c5-05ce-42df-b934-4cabab5d81cf",
+      "name": "Outreach Strategy Layer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const client = $input.first().json;\n\nconst notes = (client.notes || \"\").toLowerCase();\nconst tags = client.tags || [];\n\nlet business_type = \"service business\";\nlet locality_context = \"\";\nlet personalization_hook = \"\";\nlet inferred_goal = \"\";\n\nif (notes.includes(\"restaurant\")) {\n  business_type = \"restaurant business\";\n}\n\nif (notes.includes(\"gym\")) {\n  business_type = \"fitness business\";\n}\n\nif (notes.includes(\"agency\")) {\n  business_type = \"marketing agency\";\n}\n\nif (notes.includes(\"lake area\")) {\n  locality_context = \"operating near Lake Area\";\n}\n\nif (notes.includes(\"delhi\")) {\n  locality_context += \" with presence in Delhi\";\n}\n\nif (notes.includes(\"agra\")) {\n  locality_context += \" and Agra\";\n}\n\nif (tags.includes(\"VIP\")) {\n  personalization_hook = \"long-term valued client\";\n}\n\nif (tags.includes(\"Small SME\")) {\n  inferred_goal = \"growth and customer acquisition\";\n}\n\nreturn [\n  {\n    json: {\n      ...client,\n      business_type,\n      locality_context,\n      personalization_hook,\n      inferred_goal\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -192
+      ],
+      "id": "9cff3a28-9bcd-40c0-9953-a73be6d1f683",
+      "name": "Context Enrichment Layer"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Fetch Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Client": {
+      "main": [
+        [
+          {
+            "node": "Relationship Intelligence Layer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Outreach Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Draft": {
+      "main": [
+        [
+          {
+            "node": "Store Outreach Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Outreach Draft": {
+      "main": [
+        [
+          {
+            "node": "Generate Follow Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Follow Up",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Follow Up": {
+      "main": [
+        [
+          {
+            "node": "Clean Follow Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Follow Up": {
+      "main": [
+        [
+          {
+            "node": "Store Follow Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Outreach Generator": {
+      "main": [
+        [
+          {
+            "node": "Clean Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relationship Intelligence Layer": {
+      "main": [
+        [
+          {
+            "node": "Outreach Strategy Layer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outreach Strategy Layer": {
+      "main": [
+        [
+          {
+            "node": "Context Enrichment Layer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Context Enrichment Layer": {
+      "main": [
+        [
+          {
+            "node": "AI Outreach Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b3bde89e-d795-4742-946d-bed8af087d50",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7d0cbc15a47f244afbffd73f91499479517936b6aabe6646cc02775a09da8151"
+  },
+  "id": "t5ZEz3NYvFuS7WME",
+  "tags": []
+}

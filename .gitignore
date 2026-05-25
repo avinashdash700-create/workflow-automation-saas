@@ -1,0 +1,9 @@
+# Ignore environment files
+.env
+.env.*
+# Node and build artifacts
+node_modules/
+dist/
+*.log
+.DS_Store
+.vscode/
